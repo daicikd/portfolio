@@ -1,0 +1,189 @@
+/* 1. The rules: every colour, corner and movement comes from here */
+:root {
+  color-scheme: light;
+  --paper: #ffffff;
+  --ink: #414535;
+  --ash: #96bbbb;     /* small accents only: the ball, button edges, clock hand, hover */
+  --edge-key: var(--ash);  /* the coloured side of a button */
+  --pearl: #f2e3bc;
+  --move: 538ms cubic-bezier(.22, 1, .36, 1);  /* cards, scrolling things */
+  --press: 110ms ease-out;                     /* buttons must answer at once */
+  --dots: Doto, "Courier New", monospace;      /* big sizes only */
+  --text: "Instrument Sans", system-ui, sans-serif;
+  --key: 59px;      /* a whole button: 52px face + 7px blue edge. Things beside a button match this height */
+  --wide: 1120px;   /* the widest the content can get */
+  --edge: max(clamp(18px, 5vw, 80px), calc((100% - var(--wide)) / 2));   /* extra room goes to the sides */
+}
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.55 var(--text); overflow-x: clip; }
+a { color: inherit; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+h1, h2 { font-family: var(--dots); font-weight: 900; margin: 0; }
+h2 { font-size: clamp(48px, 11vw, 84.3px); line-height: .95; letter-spacing: -.04em; }
+p { margin: 0; }
+p, dd { text-wrap: pretty; }   /* no single word left alone on the last line */
+[hidden] { display: none !important; }
+/* Alignment: type is measured from the top of its capitals to its baseline, not from the invisible box around it.
+   So a gap of 26px is 26px you can see, and text can share an edge with a button or a line. */
+h2::before, h2::after, .sheet h3::before, .pair h3::before, .bar b::before, .bar b::after { content: ""; display: block; margin-bottom: calc(.35em - .5lh); }
+.row p::before, .row p::after, .big:is(p)::before, .big:is(p)::after, .msg p::before, .msg p::after, .who span::before, .who span::after, .facts dt::before, .facts dd::after, .story dt::before, .story dd::after, .sheet small::after { content: ""; display: block; margin-bottom: calc(.36em - .5lh); }
+nav, header, section { padding-inline: var(--edge); }
+.skip { position: fixed; left: 8px; top: -80px; z-index: 50; background: var(--ink); color: var(--paper); padding: 12px 16px; }
+.skip:focus { top: 8px; }
+
+/* 2. Navigation */
+nav { position: sticky; top: 0; z-index: 10; background: var(--paper); min-height: 64px; display: flex; align-items: center; gap: clamp(12px, 2.4vw, 30px); }
+nav a { text-decoration: none; padding: 11px 0; background: linear-gradient(currentColor, currentColor) 0 82% / 0 2px no-repeat; transition: background-size var(--move); }
+nav a:hover { background-size: 100% 2px; }
+nav .me { margin-right: auto; font-weight: 600; }
+
+/* 3. Buttons that sink like keys when pressed. On hover they stay still, so the ruler lines sit exactly on their edges */
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 24px; border: 0; background: var(--ink); color: var(--paper); font-weight: 600; white-space: nowrap; text-decoration: none; box-shadow: 0 7px 0 var(--edge-key); transition: transform var(--press), box-shadow var(--press); }
+.btn:active { transform: translateY(7px); box-shadow: 0 0 0 var(--edge-key); }
+.btn:focus-visible { outline-offset: 9px; }   /* keeps the frame clear of the coloured edge */
+.sq { width: 52px; padding: 0; }
+.sq svg { width: 20px; height: 20px; fill: currentColor; }   /* icons drawn in squares */
+.bs { display: flex; flex-wrap: wrap; gap: 14px; }
+.bs, .keys { padding-bottom: 7px; } .head > .btn { margin-bottom: 7px; }   /* the blue edge counts as part of the button */
+
+/* 4. Opening */
+header { position: relative; overflow: hidden; min-height: max(460px, calc(100svh - 64px)); display: flex; flex-direction: column; justify-content: space-between; gap: 24px; padding-block: 24px clamp(32px, 4vw, 60px); }
+#name { position: relative; margin: auto 0; font-size: clamp(84px, 25.5vw, 330px); line-height: .8; letter-spacing: -.05em; white-space: nowrap; user-select: none; width: max-content; }
+#name span { display: inline-block; }
+#ball { position: absolute; left: 0; top: 0; width: clamp(54px, 10.5vw, 136px); aspect-ratio: 1; padding: 0; border: 0; background: none; border-radius: 50%; touch-action: none; cursor: grab; z-index: 2; }
+#ball:active { cursor: grabbing; }
+#ball canvas { display: block; width: 100%; height: 100%; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 48px; }
+.row .bs { flex: none; }
+/* Two lines of this text are exactly as tall as a button: capitals on its top edge, last line on its bottom edge */
+.row p { font-size: 28px; line-height: calc(var(--key) - .72em); max-width: 25em; text-wrap: balance; }
+@media (max-width: 960px) { .row { flex-direction: column; align-items: flex-start; gap: 28px; } .row p { font-size: clamp(19px, 2.8vw, 26px); line-height: 1.35; text-wrap: wrap; } }
+
+/* 5. Work: a deck you flick through */
+#work { padding-block: clamp(56px, 8vw, 120px); }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: clamp(28px, 4vw, 52px); }
+.deck { position: relative; isolation: isolate; height: clamp(500px, 46vw, 580px); }
+.card { position: absolute; inset: 0 0 52px; background: var(--pearl); display: flex; flex-direction: column; border: 2px solid var(--ink); touch-action: pan-y; user-select: none; cursor: grab; transition: transform var(--move); }
+.card canvas { flex: 1; width: 100%; min-height: 0; display: block; }
+/* The whole bar is the button: it turns charcoal when you point anywhere at the card */
+.card > .bar, .next > .bar { display: flex; align-items: center; justify-content: space-between; gap: 20px; width: 100%; padding: 26px; border: 0; border-top: 2px solid var(--ink); background: none; text-align: left; transition: background var(--press), color var(--press); }
+.bar b { font: 900 clamp(28px, 3.2vw, 38px)/1 var(--dots); letter-spacing: -.04em; }
+.bar > b { flex: none; }
+@media (max-width: 480px) { .card > .bar, .next > .bar { padding: 18px; gap: 12px; } .bar b { font-size: min(7vw, 28px); } }
+.who > * { display: block; } .who span { margin-top: 16px; line-height: 1.35; }
+.bar:active, .bar:focus-visible, .next:focus-visible > .bar { background: var(--ink); color: var(--paper); }
+@media (hover: hover) { .card:hover > .bar, .next:hover > .bar { background: var(--ink); color: var(--paper); } }
+
+/* 6. About and contact */
+#about, #contact { padding-block: clamp(60px, 9vw, 140px); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px; }
+/* Reading sections are charcoal with white text. Everything else is white, with cream cards. */
+#about, .story, .paper { --paper: #414535; --ink: #ffffff; background: var(--paper); color: var(--ink); }
+.big { font-size: clamp(24px, 3vw, 44px); line-height: 1.2; font-weight: 600; margin-bottom: 28px; }
+#about p + p { font-size: 19px; max-width: 36em; margin-bottom: 14px; }
+/* The postcard: message on the left, address and stamp on the right */
+#contact { display: block; }
+.post { background: var(--pearl); border: 2px solid var(--ink); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin: clamp(28px, 4vw, 52px) 0 0; padding: clamp(20px, 3.4vw, 48px) 0; }
+.msg, .to { padding-inline: clamp(20px, 3.4vw, 48px); }
+.msg { display: flex; flex-direction: column; justify-content: space-between; gap: 28px; border-right: 2px solid var(--ink); }
+.msg p { margin: 0; max-width: 30em; }
+.msg .big { font-size: clamp(26px, 3.3vw, 48px); line-height: 1.12; }
+.to { display: flex; flex-direction: column; align-items: flex-start; }
+.to > * { flex: none; }
+/* The stamp is pinned to the card's top right corner at every size. Press it to go back up. */
+.post { position: relative; --stamp: 100px; --pad: clamp(20px, 3.4vw, 48px); }
+#top-stamp { position: absolute; top: var(--pad); right: var(--pad); width: var(--stamp); padding: 0; border: 0; background: none; transition: transform var(--move); }
+#top-stamp:hover { transform: translateY(-4px) rotate(-4deg); } #top-stamp:active { transform: scale(.94); }
+#stamp { display: block; width: 100%; aspect-ratio: 25 / 29; }
+.to { padding-top: calc(var(--stamp) * 1.16); }
+address { width: 100%; font-style: normal; font-size: clamp(16px, 1.5vw, 20px); margin: 20px 0 26px; }
+address > * { display: flex; align-items: center; min-height: 52px; border-bottom: 2px solid var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+address a { font-weight: 600; }
+address a:hover { background: var(--ash); }
+.fit { width: 100%; container-type: inline-size; }
+.keys { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }   /* same width as the address lines */
+.keys .btn { padding: 0 8px; }
+/* When the card is too narrow for three, Copy email gets its own row */
+@container (max-width: 400px) { .keys { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 14px; } #copy { grid-column: 1 / -1; } }
+.post :focus-visible { outline-color: var(--ink) !important; }
+@media (max-width: 760px) { .post { grid-template-columns: minmax(0, 1fr); } .msg { border-right: 0; } .to { margin-top: 20px; padding-top: 0; } .post { --stamp: 76px; } .msg { gap: 14px; } .msg .big { padding-right: calc(var(--stamp) + 14px); min-height: calc(var(--stamp) * 1.16); } }
+@media (max-width: 760px) { #about, #contact { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) { .me span { display: none; } }
+
+/* 7. Project and resume pages: full pages made from the same parts as home */
+html.paged { overflow: hidden; }
+dialog { border: 0; padding: 0; margin: 0; width: 100%; height: 100%; max-width: none; max-height: none; background: var(--paper); color: var(--ink); overflow: hidden auto; overscroll-behavior: contain; }
+dialog:focus { outline: none; }
+dialog::backdrop { background: none; }
+dialog[open] { animation: arrive var(--move) backwards; }
+dialog.leaving { animation: leave 230ms cubic-bezier(.3, .15, .7, .6) forwards; }
+@keyframes arrive { from { transform: translateY(100%); } }
+@keyframes leave { to { transform: translateY(100%); } }
+.lead, .look, .story, .paper, .after { padding-inline: var(--edge); }
+/* The page opens like the card it came from: picture on top, name below. The picture is as wide as everything else. */
+:root { --gap: clamp(16px, 2vw, 28px); }
+.art { position: relative; height: clamp(230px, 40vh, 420px); margin: clamp(10px, 1.6vw, 24px) var(--edge) 0; border: 2px solid var(--ink); background: var(--pearl); }
+#art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.lead { padding-block: clamp(36px, 5vw, 72px) clamp(56px, 8vw, 112px); }
+.lead h2 { font-size: clamp(36px, 11.4vw, 128px); }
+.lead .row { margin-top: clamp(26px, 3vw, 40px); }
+dialog .shut { width: 44px; min-height: 44px; margin-bottom: 7px; } dialog .shut svg { width: 17px; height: 17px; }
+dl { margin: 0; } dt { font-weight: 600; } dd { margin: 0; }
+.facts { display: grid; grid-template-columns: 1fr 1fr 2fr; margin-top: clamp(32px, 4vw, 56px); border-block: 2px solid var(--ink); }
+.facts div { padding: 24px; line-height: 1.45; border-left: 2px solid var(--ink); }
+.facts div:first-child { border: 0; padding-left: 0; } .facts div:last-child { padding-right: 0; }
+#cv .lead { padding-bottom: clamp(36px, 5vw, 64px); }
+.look { padding-block: 0 clamp(56px, 8vw, 112px); }
+.look .deck { height: clamp(480px, 50vw, 620px); }
+/* A screen card: words on the left, picture on the right, like the postcard */
+.sheet { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); }
+.sheet .say { display: flex; flex-direction: column; padding: clamp(20px, 3vw, 40px); border-right: 2px solid var(--ink); }
+.sheet h3 { font: 900 clamp(32px, 4vw, 54px)/.98 var(--dots); letter-spacing: -.04em; margin: 0 0 16px; }
+.sheet .say p { flex: none; font-size: clamp(18px, 1.7vw, 22px); }
+.sheet .say small { margin-top: auto; font-size: 16px; }
+.pic { min-height: 0; overflow: hidden; display: grid; place-items: center; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cpath d='M8 8h4v4H8z' fill='%2396bbbb'/%3E%3C/svg%3E") center / 20px; }
+.pic img { display: block; pointer-events: none; }
+.pic.phone { padding: 22px 0; } .pic.phone img { height: 100%; width: auto; min-height: 0; }
+/* Before and after: two cards next to each other. Enlarge gives one the full width. */
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); align-items: start; }
+.pair figure { scroll-margin-top: 80px; margin: 0; background: var(--pearl); border: 2px solid var(--ink); }
+.pair .shot { aspect-ratio: 1; overflow: hidden; border-bottom: 2px solid var(--ink); }
+.pair img { display: block; width: 100%; height: auto; }
+.pair figcaption { padding: 26px; }
+.pair h3 { font: 900 clamp(32px, 4vw, 54px)/.98 var(--dots); letter-spacing: -.04em; margin: 0 0 12px; }
+.pair figcaption p { font-size: 19px; line-height: 1.4; min-height: 2.8em; margin-bottom: 20px; }
+.pair .big { grid-column: 1 / -1; font-size: inherit; line-height: inherit; font-weight: inherit; margin: 0; } .pair .big .shot { aspect-ratio: auto; }
+.story { padding-block: clamp(56px, 8vw, 120px); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px; }
+.story div { border-top: 2px solid var(--ink); padding: 24px 0 32px; } .story div:last-child { padding-bottom: 0; }
+.story dt { font-size: 22px; margin-bottom: 6px; } .story dd { font-size: 19px; max-width: 34em; }
+.paper { padding-block: clamp(32px, 5vw, 72px); display: grid; gap: clamp(20px, 3vw, 40px); justify-items: center; }
+.paper img { display: block; width: min(100%, 860px); height: auto; background: #fff; }
+.after { padding-block: clamp(56px, 8vw, 120px); }
+.next { display: block; width: 100%; padding: 0; border: 2px solid var(--ink); background: var(--pearl); text-align: left; }   /* the next project looks like its card on the home page */
+.next canvas { display: block; width: 100%; height: clamp(220px, 28vw, 320px); }
+@media (max-width: 760px) {
+  .far { display: none; }
+  .art { height: min(66vw, 320px); }
+  .facts { grid-template-columns: minmax(0, 1fr); } .facts div, .facts div:last-child { padding: 18px 0; border-left: 0; } .facts div + div { border-top: 2px solid var(--ink); }
+  .story { grid-template-columns: minmax(0, 1fr); }
+  .look .deck { height: 640px; }
+  .pair { grid-template-columns: minmax(0, 1fr); }
+  .sheet { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
+  .sheet .say { order: 2; border: 0; border-top: 2px solid var(--ink); min-height: 172px; }
+  .sheet h3 { font-size: 30px; margin-bottom: 8px; } .sheet .say small { padding-top: 10px; }
+}
+
+/* 8. Rulers and messages */
+/* Each line is dark with a light twin beside it, so it shows on every colour in every browser */
+#rule { position: fixed; inset: 0; z-index: 90; pointer-events: none; display: none; }
+#rule i { position: absolute; background: rgba(65, 69, 53, .75); left: 0; top: 0; }
+#rule .v { width: 1px; height: 100%; box-shadow: 1px 0 0 rgba(255, 255, 255, .45); } #rule .h { height: 1px; width: 100%; box-shadow: 0 1px 0 rgba(255, 255, 255, .45); }
+#rule.snap i { opacity: .55; transition: transform 160ms ease-out; }
+#size { position: fixed; left: 0; top: 0; z-index: 91; pointer-events: none; background: #414535; color: #fff; font-size: 13px; line-height: 1; padding: 5px 7px; display: none; }
+@media (hover: hover) and (pointer: fine) { .ruling #rule, .measuring #size { display: block; } }
+#say { position: fixed; z-index: 40; background: #414535; color: #fff; padding: 13px 16px; font-size: 15px; line-height: 1.45; pointer-events: none; opacity: 0; max-width: min(310px, calc(100vw - 24px)); border: 2px solid #fff; }
+#say { left: 50%; bottom: 20px; transform: translateX(-50%); }
+#say.show { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition: none !important; } }
