@@ -1,7 +1,13 @@
 {
 const $ = q => document.querySelector(q);
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-const INK = '#414535', ASH = '#96bbbb', SHADE = '#6f9999';
+const WHITE = '#ffffff';
+const DAY = { INK: '#414535', ASH: '#96bbbb', SHADE: '#6f9999', page: '#ffffff', sun: '#414535', stamp: '#ffffff' };
+const NIGHT = { INK: '#201522', ASH: '#7e6e87', SHADE: '#514565', page: '#201522', sun: '#d7a895', stamp: '#362b45' };
+const dark = () => document.documentElement.dataset.theme === 'dark';
+let INK, ASH, SHADE;                                           // what the pictures are drawn with
+const mix = () => { ({ INK, ASH, SHADE } = dark() ? NIGHT : DAY); };
+mix();
 
 /* ---------- Content: change the words and projects here ---------- */
 const PROJECTS = [
@@ -81,7 +87,7 @@ function drawStamp() {                                         // the same ball 
   for (let y = 0; y < R; y++) for (let x = 0; x < 25; x++) {
     const edge = x === 0 || y === 0 || x === 24 || y === R - 1;
     if (edge && (x + y) % 2) continue;
-    g.fillStyle = '#ffffff'; g.fillRect(x * s, y * s, s + .3, s + .3);
+    g.fillStyle = (dark() ? NIGHT : DAY).stamp; g.fillRect(x * s, y * s, s + .3, s + .3);
   }
   paintBall(g, 3.6 * s, 5.6 * s, s * .85, -20);
 }
@@ -144,7 +150,6 @@ cards.forEach((c, k) => {
 });
 /* Pictures: each function says what one square is. x and y count squares from the middle. */
 const near = (x, y, ax, ay, bx, by) => { const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2))); return Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay)); };
-const WHITE = '#ffffff';
 const ART = [
   (x, y) => {                                                  // alarm clock, showing the visitor's own time
     const d = new Date(), m = d.getMinutes() / 60 * 2 * Math.PI, h = (d.getHours() % 12 + d.getMinutes() / 60) / 12 * 2 * Math.PI, r = Math.hypot(x, y - 1);
@@ -241,12 +246,12 @@ function openPage(d) {
   d.classList.remove('leaving');
   if (from === d) { d.style.animation = 'none'; d.offsetWidth; d.style.animation = ''; }   // same page, new project: arrive again
   else { if (from) from.close(); d.showModal(); }
-  d.append(...tools); d.scrollTop = 0; d.focus(); document.documentElement.classList.add('paged');
+  d.append(...tools); drawSwitch(); d.scrollTop = 0; d.focus(); document.documentElement.classList.add('paged');
 }
 function closePage() {
   const d = isOpen(); if (!d) return;
   d.classList.add('leaving'); document.documentElement.classList.remove('paged');
-  setTimeout(() => { if (!d.classList.contains('leaving')) return; d.classList.remove('leaving'); d.close(); document.body.append(...tools); current = -1; }, wait(220));
+  setTimeout(() => { if (!d.classList.contains('leaving')) return; d.classList.remove('leaving'); d.close(); document.body.append(...tools); drawSwitch(); current = -1; }, wait(220));
 }
 function show(slug) {
   const k = PROJECTS.findIndex(p => p.slug === slug);
@@ -268,6 +273,47 @@ $('#cvb').onclick = () => visit('resume');
 
 $('#top-stamp').onclick = () => scrollTo({ top: 0, behavior: still.matches ? 'auto' : 'smooth' });
 
+/* ---------- Day and night ---------- */
+const modes = [...document.querySelectorAll('.mode')];
+let sky = dark() ? 1 : 0, turning = 0, change = null, keyDark = dark(), flip;           // sky: 0 is noon, 1 is midnight
+const drawSwitch = () => modes.forEach(m => { if (m.offsetWidth) drawSky(m.firstChild); });
+function drawSky(c) {                                           // 11 by 11 squares, each growing or shrinking on its own
+  const [g] = fit(c), s = 2.5, clamp = v => Math.max(0, Math.min(1, v)), go = (from, to) => from + (to - from) * sky;
+  g.clearRect(0, 0, 28, 28); g.fillStyle = (keyDark ? NIGHT : DAY).sun;
+  const dot = (x, y, k) => { if (k > .08) { const w = 2.1 * k; g.fillRect(.25 + x * s + (s - w) / 2, .25 + y * s + (s - w) / 2, w, w); } };
+  for (let i = 0; i < 11; i++) for (let j = 0; j < 11; j++) {
+    const x = i - 5, y = j - 5, d = Math.hypot(x, y), ray = (d === 5 && !(x * y)) || (Math.abs(x) === 4 && Math.abs(y) === 4) || 0;
+    const body = clamp((go(2.6, 5) - d) * 2 + .5), bite = clamp((go(0, 3.9) - Math.hypot(x - go(9, 2.4), y + go(9, 1.9))) * 2 + .5);
+    dot(i, j, Math.max(body * (1 - bite), ray * clamp(1 - sky * 2.4)));
+  }
+}
+function turn() {                                                // slide the sun across at the cards' pace
+  const from = sky, to = dark() ? 1 : 0, t0 = performance.now(); cancelAnimationFrame(turning);
+  if (still.matches) { sky = to; return drawSwitch(); }
+  const step = t => { const p = Math.max(0, Math.min(1, (t - t0) / 700)); sky = from + (to - from) * (p < .5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2); drawSwitch(); if (p < 1) turning = requestAnimationFrame(step); };
+  turning = requestAnimationFrame(step);
+}
+const setKey = () => { keyDark = dark(); modes.forEach(m => { m.dataset.key = keyDark ? 'dark' : 'light'; }); drawSwitch(); };
+setKey();
+function paint(theme) {
+  document.documentElement.dataset.theme = theme; mix(); drawBall(); drawCards(); drawStamp();
+  modes.forEach(m => m.setAttribute('aria-checked', theme === 'dark'));
+  $('meta[name="theme-color"]').content = (dark() ? NIGHT : DAY).page;
+}
+function setTheme(theme) {
+  const root = document.documentElement, button = (isOpen() || document).querySelector('.mode');
+  change?.skipTransition(); clearTimeout(flip);
+  if (!document.startViewTransition || still.matches) { paint(theme); setKey(); return turn(); }
+  root.classList.remove('to-dark', 'to-light'); root.classList.add('to-' + theme);
+  if (button) button.style.viewTransitionName = 'mode';
+  const mine = change = document.startViewTransition(() => { paint(theme); turn(); flip = setTimeout(setKey, theme === 'dark' ? 250 : 660); });
+  mine.ready.catch(() => {});
+  mine.finished.finally(() => { if (change !== mine) return; change = null; queueRule(); root.classList.remove('to-dark', 'to-light'); modes.forEach(m => { m.style.viewTransitionName = ''; }); });
+}
+modes.forEach(m => { m.onclick = () => { const t = dark() ? 'light' : 'dark'; try { localStorage.setItem('theme', t); } catch { /* it just won't be remembered */ } setTheme(t); }; });
+// Until someone chooses, follow their device
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => { let chosen; try { chosen = localStorage.getItem('theme'); } catch {} if (!chosen) setTheme(e.matches ? 'dark' : 'light'); });
+
 /* ---------- Messages ---------- */
 let timer;
 const say = m => { $('#say').textContent = m; $('#say').classList.add('show'); clearTimeout(timer); timer = setTimeout(() => $('#say').classList.remove('show'), 2200); };
@@ -281,13 +327,18 @@ const root = document.documentElement, [v1, v2, h1, h2] = $('#rule').children;
 let mouse = null;
 // A pressed key moves a few pixels. Measure where it rests, so the lines sit exactly on its edges.
 const restingBox = t => { const q = t.getBoundingClientRect(), m = new DOMMatrixReadOnly(getComputedStyle(t).transform), y = t.id === 'top-stamp' ? 0 : m.m42, edge = t.classList.contains('btn') ? 7 : 0; return { left: q.left, right: q.right, top: q.top - y, bottom: q.bottom - y + edge, width: q.width, height: q.height + edge }; };   // a button includes its blue edge
+// While day turns to night the page can't be asked what is under the mouse, so check the switch by hand
+const onSwitch = (x, y) => { const m = (isOpen() || document).querySelector('.mode'), q = m.getBoundingClientRect(); return x > q.left - 8 && x < q.right + 8 && y > q.top - 8 && y < q.bottom + 8 ? m : null; };
 function rule() {
   if (!mouse) return;
-  const { x, y } = mouse, t = document.elementFromPoint(x, y)?.closest('[data-m]'), r = t && restingBox(t);
+  const { x, y } = mouse, t = change ? onSwitch(x, y) : document.elementFromPoint(x, y)?.closest('[data-m]'), r = t && restingBox(t);
   $('#rule').classList.toggle('snap', !!r); root.classList.toggle('measuring', !!r);
   const [l, rr, tp, b] = (r ? [r.left - 1, r.right, r.top - 1, r.bottom] : [x, x, y, y]).map(n => Math.round(n * devicePixelRatio) / devicePixelRatio);   // whole pixels, just outside the shape
   v1.style.transform = `translateX(${l}px)`; v2.style.transform = `translateX(${rr}px)`; h1.style.transform = `translateY(${tp}px)`; h2.style.transform = `translateY(${b}px)`;
-  if (r) { const s = $('#size'); s.textContent = `${Math.round(r.width)} × ${Math.round(r.height)}`; s.style.transform = `translate(${Math.min(innerWidth - s.offsetWidth, r.right + 1)}px,${Math.max(0, r.top - s.offsetHeight)}px)`; }
+  if (!r) return;
+  const s = $('#size'), sun = t.classList.contains('mode');
+  s.textContent = sun ? (dark() ? 'Light' : 'Dark') : `${Math.round(r.width)} × ${Math.round(r.height)}`;   // the switch says what it will do; everything else shows its size
+  s.style.transform = sun ? `translate(${r.right - s.offsetWidth}px,${r.bottom + 9}px)` : `translate(${Math.min(innerWidth - s.offsetWidth, r.right + 1)}px,${Math.max(0, r.top - s.offsetHeight)}px)`;
 }
 document.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; mouse = { x: e.clientX, y: e.clientY }; root.classList.add('ruling'); queueRule(); });
 let ruling = false;
@@ -303,7 +354,8 @@ everyMinute();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) drawCards(); });   // catch up after a sleeping tab
 
 /* ---------- Start ---------- */
-const start = () => { if (!hold) rest(); drawCards(); drawStamp(); };
+const start = () => { if (!hold) rest(); drawCards(); drawStamp(); drawSwitch(); };
+modes.forEach(m => m.setAttribute('aria-checked', dark())); $('meta[name="theme-color"]').content = (dark() ? NIGHT : DAY).page;
 let width = 0; const sizes = new ResizeObserver(() => { if (hero.clientWidth !== width) { width = hero.clientWidth; start(); } }); sizes.observe(hero);
 document.fonts?.ready.then(start);
 show(location.hash.slice(1));
