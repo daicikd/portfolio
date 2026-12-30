@@ -118,6 +118,12 @@ header { container-type: inline-size; position: relative; overflow: hidden; min-
 #about, .story, .paper { --paper: var(--deep); --ink: var(--on-deep); background: var(--paper); color: var(--ink); }
 .big { font-size: clamp(24px, 3vw, 44px); line-height: 1.2; font-weight: 600; margin-bottom: 28px; }
 #about p + p { font-size: 19px; max-width: 36em; margin-bottom: 14px; }
+/* The portrait stands on the bottom edge of the section. Its left shoulder starts on the same line as the headings. */
+#about { --word: clamp(48px, 11vw, 84.3px); --me: min(100%, 371px); grid-template-rows: auto 1fr; padding-bottom: 0; }
+#about > div { grid-area: 1 / 2 / 3 / 3; padding-bottom: clamp(60px, 9vw, 140px); }
+#me { align-self: end; display: block; width: var(--me); margin-top: clamp(32px, 4vw, 56px); padding: 0; border: 0; background: none; -webkit-tap-highlight-color: transparent; }
+#me canvas { display: block; width: 100%; aspect-ratio: 53 / 60; }
+#me:focus-visible { outline-offset: -3px; }
 /* The postcard: message on the left, address and stamp on the right */
 #contact { display: block; }
 .post { background: var(--pearl); border: 2px solid var(--ink); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin: clamp(28px, 4vw, 52px) 0 0; padding: clamp(20px, 3.4vw, 48px) 0; }
@@ -144,7 +150,7 @@ address a:hover { background: var(--ash); color: #414535; }
 @container (max-width: 400px) { .keys { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 14px; } #copy { grid-column: 1 / -1; } }
 .post :focus-visible { outline-color: var(--ink) !important; }
 @media (max-width: 760px) { .post { grid-template-columns: minmax(0, 1fr); } .msg { border-right: 0; } .to { margin-top: 20px; padding-top: 0; } .post { --stamp: 76px; } .msg { gap: 14px; } .msg .big { padding-right: calc(var(--stamp) + 14px); min-height: calc(var(--stamp) * 1.16); } }
-@media (max-width: 760px) { #about, #contact { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) { #about, #contact { grid-template-columns: minmax(0, 1fr); } #about { grid-template-rows: none; } #about > div { grid-area: auto; padding-bottom: 0; } #me { order: 1; margin: 0 auto; } }
 @media (max-width: 480px) { .me span { display: none; } }
 
 /* 7. Project and resume pages: full pages made from the same parts as home */

@@ -2,8 +2,8 @@
 const $ = q => document.querySelector(q);
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const WHITE = '#ffffff';
-const DAY = { INK: '#414535', ASH: '#96bbbb', SHADE: '#6f9999', page: '#ffffff', sun: '#414535', stamp: '#ffffff' };
-const NIGHT = { INK: '#201522', ASH: '#7e6e87', SHADE: '#514565', page: '#201522', sun: '#d7a895', stamp: '#362b45' };
+const DAY = { INK: '#414535', ASH: '#96bbbb', SHADE: '#6f9999', page: '#ffffff', sun: '#414535', stamp: '#ffffff', face: '#f2e3bc' };
+const NIGHT = { INK: '#201522', ASH: '#7e6e87', SHADE: '#514565', page: '#201522', sun: '#d7a895', stamp: '#362b45', face: '#d7a895' };
 const dark = () => document.documentElement.dataset.theme === 'dark';
 let INK, ASH, SHADE;                                           // what the pictures are drawn with
 const mix = () => { ({ INK, ASH, SHADE } = dark() ? NIGHT : DAY); };
@@ -216,6 +216,95 @@ function makeDeck(box, prev, next, keys, tap) {
 }
 makeDeck(deck, $('#prev'), $('#next'), $('#work'), k => visit(PROJECTS[k].slug));   // a tap anywhere on a card opens it
 
+/* ---------- The portrait: squares that open onto the real photo when pressed ---------- */
+const FACE = [   // one digit per square: 9 is the brightest, a space is empty
+  '                  33533                              ',
+  '                2211211001                           ',
+  '             3211113321000001                        ',
+  '            2223222000010110102                      ',
+  '           322245622322221221211                     ',
+  '           212221134332322200021                     ',
+  '          122231224310023210110003                   ',
+  '        31211221233100000211000000                   ',
+  '        1233320221111120000000000003                 ',
+  '       112012222343221221100000000003                ',
+  '       110004513335556666432100000000                ',
+  '      11111571346888888777654211100000               ',
+  '     211015853589999888888776322200000               ',
+  '     1111388758998988988888765332100001              ',
+  '     11126888899999999888887764432011012             ',
+  '    221248889999999999999887766643100101             ',
+  '    011578989999999899999877766664211101             ',
+  '    112689999999999779999987777654321100             ',
+  '    0026899999999998999999987777543212002            ',
+  '    1037898668889999999999977777543112003            ',
+  '    014896122112599999653111223654421100             ',
+  '    017930254300468987531001110034430000             ',
+  '    027734444444578988664467774103441000             ',
+  '    059723455421114632100121100001352000             ',
+  '    069077654312758800023455456410032001             ',
+  '     46298664206571860232620114575001002             ',
+  '     14499986543652990453652311455330002             ',
+  '     0539999876774499239666654456465310              ',
+  '    82629999888880999309866666777354111              ',
+  '   898509999889933999506778777876342004              ',
+  '   9995429998995089994103899877643320257             ',
+  '   99968634432118999855102777630233213356            ',
+  '   89968999999999899857605543334533322236            ',
+  '   69957899999987899513439999865433222426            ',
+  '    995789999887646861013589976544322044             ',
+  '    995788987655566664322146985543332056             ',
+  '    797789976567899877654225785543225465             ',
+  '     9878987665666774544445357554323544              ',
+  '     996888764546776662224666645422365               ',
+  '       687987888889976543578744542146                ',
+  '       5878878997667654457777455422                  ',
+  '        88887889995245776556655432                   ',
+  '        79896789998767885445565422                   ',
+  '        47887778778876654443544322                   ',
+  '         67776678998754333334433323                  ',
+  '          66756798898532112434433226                 ',
+  '          466446776764321234542233039                ',
+  '          5655512322421013433223430397               ',
+  '           945545223111333343344430399               ',
+  '           9866655554433433334554309999              ',
+  '           99776666555455444566542499999             ',
+  '          799867887666665555676542999999             ',
+  '          9998788998877766677765469999999            ',
+  '         8948977999988876788876549999999995          ',
+  '         992798789988887789987657999999999996        ',
+  '       7998138888997888789988765999999999999996      ',
+  '     8999970188888889888899887689999999999999999     ',
+  '   99999996028888999998889998779999999999999999998   ',
+  ' 79999999950488889999999899888999999999999999999999  ',
+  '99999999994069887999999988998899999999999999999999999',
+];
+const me = $('#me'), mePic = new Image(), COLS = FACE[0].length;
+let open = 0, goal = 0, opening = 0;                          // open: 0 is squares, 1 is the photo
+// Squares open from the shoulders up, a little out of step with each other
+const turnAt = (x, y) => { const r = Math.sin((x + y * COLS) * 127.1) * 43758.5; return (1 - y / FACE.length) * .48 + (r - Math.floor(r)) * .22; };
+function drawMe() {
+  const [g, w, h] = fit(me.firstChild), q = w / COLS, ready = mePic.complete && mePic.naturalWidth, hole = new Path2D();
+  g.imageSmoothingQuality = 'high';
+  if (open === 1 && ready) return g.drawImage(mePic, 0, 0, w, h);
+  g.fillStyle = (dark() ? NIGHT : DAY).face;
+  FACE.forEach((row, y) => [...row].forEach((v, x) => {
+    const cx = (x + .5) * q, cy = (y + .5) * q, p = ready ? Math.max(0, Math.min(1, (open - turnAt(x, y)) / .3)) : 0;
+    if (p < 1 && v !== ' ') { const s = q * (.24 + .62 * v / 9) * (1 - p); g.fillRect(cx - s / 2, cy - s / 2, s, s); }   // brighter means bigger
+    if (p) { const s = q * p + (p === 1 ? .5 : 0); hole.rect(cx - s / 2, cy - s / 2, s, s); }
+  }));
+  if (open && ready) { g.save(); g.clip(hole); g.drawImage(mePic, 0, 0, w, h); g.restore(); }
+}
+mePic.onload = drawMe;
+new IntersectionObserver(([e], o) => { if (e.isIntersecting) { mePic.src = 'img/me.webp'; o.disconnect(); } }, { rootMargin: '600px' }).observe(me);   // fetched only when someone gets close
+me.onclick = () => {
+  goal = goal ? 0 : 1; me.setAttribute('aria-pressed', !!goal); queueRule(); cancelAnimationFrame(opening);
+  if (still.matches) { open = goal; return drawMe(); }
+  const from = open, t0 = performance.now();
+  const step = t => { const p = Math.max(0, Math.min(1, (t - t0) / 538)); open = p === 1 ? goal : from + (goal - from) * p; drawMe(); if (p < 1) opening = requestAnimationFrame(step); };
+  opening = requestAnimationFrame(step);
+};
+
 /* ---------- Project and resume pages ---------- */
 const page = $('#case'), cv = $('#cv');
 const rows = r => r.map(q => `<div><dt>${q[0]}</dt><dd>${q[1]}</dd></div>`).join('');
@@ -296,7 +385,7 @@ function turn() {                                                // slide the su
 const setKey = () => { keyDark = dark(); modes.forEach(m => { m.dataset.key = keyDark ? 'dark' : 'light'; }); drawSwitch(); };
 setKey();
 function paint(theme) {
-  document.documentElement.dataset.theme = theme; mix(); drawBall(); drawCards(); drawStamp();
+  document.documentElement.dataset.theme = theme; mix(); drawBall(); drawCards(); drawStamp(); drawMe();
   modes.forEach(m => m.setAttribute('aria-checked', theme === 'dark'));
   $('meta[name="theme-color"]').content = (dark() ? NIGHT : DAY).page;
 }
@@ -337,8 +426,8 @@ function rule() {
   v1.style.transform = `translateX(${l}px)`; v2.style.transform = `translateX(${rr}px)`; h1.style.transform = `translateY(${tp}px)`; h2.style.transform = `translateY(${b}px)`;
   if (!r) return;
   const s = $('#size'), sun = t.classList.contains('mode');
-  s.textContent = sun ? (dark() ? 'Light' : 'Dark') : `${Math.round(r.width)} × ${Math.round(r.height)}`;   // the switch says what it will do; everything else shows its size
-  s.style.transform = sun ? `translate(${r.right - s.offsetWidth}px,${r.bottom + 9}px)` : `translate(${Math.min(innerWidth - s.offsetWidth, r.right + 1)}px,${Math.max(0, r.top - s.offsetHeight)}px)`;
+  s.textContent = sun ? (dark() ? 'Light' : 'Dark') : t === me ? (goal ? 'Back to squares' : 'Press me') : `${Math.round(r.width)} × ${Math.round(r.height)}`;   // the switch and the portrait say what they do; everything else shows its size
+  s.style.transform = t === me ? `translate(${r.right - s.offsetWidth}px,${r.top + 1}px)` : sun ? `translate(${r.right - s.offsetWidth}px,${r.bottom + 9}px)` : `translate(${Math.min(innerWidth - s.offsetWidth, r.right + 1)}px,${Math.max(0, r.top - s.offsetHeight)}px)`;
 }
 document.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; mouse = { x: e.clientX, y: e.clientY }; root.classList.add('ruling'); queueRule(); });
 let ruling = false;
@@ -354,7 +443,7 @@ everyMinute();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) drawCards(); });   // catch up after a sleeping tab
 
 /* ---------- Start ---------- */
-const start = () => { if (!hold) rest(); drawCards(); drawStamp(); drawSwitch(); };
+const start = () => { if (!hold) rest(); drawCards(); drawStamp(); drawMe(); drawSwitch(); };
 modes.forEach(m => m.setAttribute('aria-checked', dark())); $('meta[name="theme-color"]').content = (dark() ? NIGHT : DAY).page;
 let width = 0; const sizes = new ResizeObserver(() => { if (hero.clientWidth !== width) { width = hero.clientWidth; start(); } }); sizes.observe(hero);
 document.fonts?.ready.then(start);
