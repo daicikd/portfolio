@@ -6,7 +6,12 @@
   --ash: #96bbbb;     /* small accents only: the ball, button edges, clock hand, hover */
   --edge-key: var(--ash);  /* the coloured side of a button */
   --pearl: #f2e3bc;
+  --deep: #414535; --on-deep: #ffffff;    /* reading sections, and a card's bar when you point at it */
+  --key-face: #414535; --key-text: #ffffff;    /* buttons */
+  --line: rgba(65, 69, 53, .75); --twin: rgba(255, 255, 255, .45);   /* the ruler lines */
   --move: 538ms cubic-bezier(.22, 1, .36, 1);  /* cards, scrolling things */
+  --fall: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='200'%3E%3Cpath d='M0.5 0.5h19.0v19.0h-19.0zM1.4 21.4h17.1v17.1h-17.1zM2.4 42.4h15.2v15.2h-15.2zM3.3 63.3h13.3v13.3h-13.3zM4.3 84.3h11.4v11.4h-11.4zM5.2 105.2h9.5v9.5h-9.5zM6.2 126.2h7.6v7.6h-7.6zM7.1 147.1h5.7v5.7h-5.7zM8.1 168.1h3.8v3.8h-3.8zM9.0 189.0h1.9v1.9h-1.9z'/%3E%3C/svg%3E");
+  --rise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='200'%3E%3Cpath d='M0.5 180.5h19.0v19.0h-19.0zM1.4 161.4h17.1v17.1h-17.1zM2.4 142.4h15.2v15.2h-15.2zM3.3 123.3h13.3v13.3h-13.3zM4.3 104.3h11.4v11.4h-11.4zM5.2 85.2h9.5v9.5h-9.5zM6.2 66.2h7.6v7.6h-7.6zM7.1 47.1h5.7v5.7h-5.7zM8.1 28.1h3.8v3.8h-3.8zM9.0 9.0h1.9v1.9h-1.9z'/%3E%3C/svg%3E");
   --press: 110ms ease-out;                     /* buttons must answer at once */
   --dots: Doto, "Courier New", monospace;      /* big sizes only */
   --text: "Instrument Sans", system-ui, sans-serif;
@@ -14,6 +19,21 @@
   --wide: 1120px;   /* the widest the content can get */
   --edge: max(clamp(18px, 5vw, 80px), calc((100% - var(--wide)) / 2));   /* extra room goes to the sides */
 }
+/* Night: lavender fields. Near-black purple page, warm pink words and buttons, a brown menu, pale blue cards. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #201522; --ink: #d7a895; --deep: #362b45; --on-deep: #d7a895;
+  --key-face: #d7a895; --key-text: #201522; --edge-key: #7e6e87; --ash: #7e6e87; --pearl: #d8e5f3;
+  --line: rgba(215, 168, 149, .8); --twin: rgba(32, 21, 34, .5);
+}
+[data-theme="dark"] :is(.card, .next, .post, .art, .pair figure) { --paper: #d8e5f3; --ink: #201522; color: var(--ink); border-color: var(--pearl); }
+[data-theme="dark"] nav a { color: #805942; }
+[data-theme="dark"] nav a:is(:hover, :focus-visible) { color: #d7a895; }   /* the menu word you point at lights up */
+[data-theme="dark"] .card { box-shadow: 0 2px 0 #201522; }   /* a thin dark line separates one card in the deck from the next */
+[data-theme="dark"] .pic { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cpath d='M8 8h4v4H8z' fill='%237e6e87'/%3E%3C/svg%3E"); }
+[data-theme="dark"] address a:hover { background: #d7a895; color: #201522; }
+[data-theme="dark"] #size { background: #362b45; color: #d7a895; }   /* shows on the dark page and on the pale cards */
+[data-theme="dark"] #say { background: #362b45; color: #d7a895; border-color: #d7a895; }
 * { box-sizing: border-box; min-width: 0; }
 html { scroll-behavior: smooth; scroll-padding-top: 64px; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.55 var(--text); overflow-x: clip; }
@@ -39,8 +59,23 @@ nav a { text-decoration: none; padding: 11px 0; background: linear-gradient(curr
 nav a:hover { background-size: 100% 2px; }
 nav .me { margin-right: auto; font-weight: 600; }
 
+/* The day and night switch: a sun of squares that becomes a moon. No box, so it sits quietly beside the menu words. */
+.mode { flex: none; position: relative; width: 28px; height: 28px; padding: 0; border: 0; background: none; transition: transform var(--press); }
+.mode::after { content: ""; position: absolute; inset: -8px; }   /* the area you can press is 44px */
+.mode:active { transform: scale(.86); }
+.mode canvas { display: block; width: 28px; height: 28px; }
+/* The page changes behind a horizon of squares: night falls from the top, day rises from the bottom */
+::view-transition { pointer-events: none; }
+::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(mode) { display: none; }
+::view-transition-new(root) { mask-repeat: repeat-x, no-repeat; mask-size: 20px 200px, 100% 100%; animation: 1000ms cubic-bezier(.45, 0, .3, 1) both; }
+.to-dark::view-transition-new(root) { mask-image: var(--fall), linear-gradient(#000, #000); animation-name: nightfall; }
+.to-light::view-transition-new(root) { mask-image: var(--rise), linear-gradient(#000, #000); animation-name: sunrise; }
+@keyframes nightfall { from { mask-position: 0 -200px, 0 calc(-100vh - 199px); } to { mask-position: 0 100vh, 0 1px; } }
+@keyframes sunrise { from { mask-position: 0 100vh, 0 calc(100vh + 199px); } to { mask-position: 0 -200px, 0 -1px; } }
+
 /* 3. Buttons that sink like keys when pressed. On hover they stay still, so the ruler lines sit exactly on their edges */
-.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 24px; border: 0; background: var(--ink); color: var(--paper); font-weight: 600; white-space: nowrap; text-decoration: none; box-shadow: 0 7px 0 var(--edge-key); transition: transform var(--press), box-shadow var(--press); }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 24px; border: 0; background: var(--key-face); color: var(--key-text); font-weight: 600; white-space: nowrap; text-decoration: none; box-shadow: 0 7px 0 var(--edge-key); transition: transform var(--press), box-shadow var(--press); }
 .btn:active { transform: translateY(7px); box-shadow: 0 0 0 var(--edge-key); }
 .btn:focus-visible { outline-offset: 9px; }   /* keeps the frame clear of the coloured edge */
 .sq { width: 52px; padding: 0; }
@@ -49,8 +84,9 @@ nav .me { margin-right: auto; font-weight: 600; }
 .bs, .keys { padding-bottom: 7px; } .head > .btn { margin-bottom: 7px; }   /* the blue edge counts as part of the button */
 
 /* 4. Opening */
-header { position: relative; overflow: hidden; min-height: max(460px, calc(100svh - 64px)); display: flex; flex-direction: column; justify-content: space-between; gap: 24px; padding-block: 24px clamp(32px, 4vw, 60px); }
-#name { position: relative; margin: auto 0; font-size: clamp(84px, 25.5vw, 330px); line-height: .8; letter-spacing: -.05em; white-space: nowrap; user-select: none; width: max-content; }
+header { container-type: inline-size; position: relative; overflow: hidden; min-height: max(460px, calc(100svh - 64px)); display: flex; flex-direction: column; justify-content: space-between; gap: 24px; padding-block: 24px clamp(32px, 4vw, 60px); }
+/* The six letters are 3.24 times as wide as the type size, so this fills the column exactly: centred, with both ends on the page's edges */
+#name { position: relative; left: -.005em; margin: auto 0; font-size: calc(100cqi / 3.24); line-height: .8; letter-spacing: -.05em; white-space: nowrap; user-select: none; width: max-content; }
 #name span { display: inline-block; }
 #ball { position: absolute; left: 0; top: 0; width: clamp(54px, 10.5vw, 136px); aspect-ratio: 1; padding: 0; border: 0; background: none; border-radius: 50%; touch-action: none; cursor: grab; z-index: 2; }
 #ball:active { cursor: grabbing; }
@@ -73,13 +109,13 @@ header { position: relative; overflow: hidden; min-height: max(460px, calc(100sv
 .bar > b { flex: none; }
 @media (max-width: 480px) { .card > .bar, .next > .bar { padding: 18px; gap: 12px; } .bar b { font-size: min(7vw, 28px); } }
 .who > * { display: block; } .who span { margin-top: 16px; line-height: 1.35; }
-.bar:active, .bar:focus-visible, .next:focus-visible > .bar { background: var(--ink); color: var(--paper); }
-@media (hover: hover) { .card:hover > .bar, .next:hover > .bar { background: var(--ink); color: var(--paper); } }
+.bar:active, .bar:focus-visible, .next:focus-visible > .bar { background: var(--deep); color: var(--paper); }
+@media (hover: hover) { .card:hover > .bar, .next:hover > .bar { background: var(--deep); color: var(--paper); } }
 
 /* 6. About and contact */
 #about, #contact { padding-block: clamp(60px, 9vw, 140px); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px; }
 /* Reading sections are charcoal with white text. Everything else is white, with cream cards. */
-#about, .story, .paper { --paper: #414535; --ink: #ffffff; background: var(--paper); color: var(--ink); }
+#about, .story, .paper { --paper: var(--deep); --ink: var(--on-deep); background: var(--paper); color: var(--ink); }
 .big { font-size: clamp(24px, 3vw, 44px); line-height: 1.2; font-weight: 600; margin-bottom: 28px; }
 #about p + p { font-size: 19px; max-width: 36em; margin-bottom: 14px; }
 /* The postcard: message on the left, address and stamp on the right */
@@ -100,7 +136,7 @@ header { position: relative; overflow: hidden; min-height: max(460px, calc(100sv
 address { width: 100%; font-style: normal; font-size: clamp(16px, 1.5vw, 20px); margin: 20px 0 26px; }
 address > * { display: flex; align-items: center; min-height: 52px; border-bottom: 2px solid var(--ink); text-decoration: none; overflow-wrap: anywhere; }
 address a { font-weight: 600; }
-address a:hover { background: var(--ash); }
+address a:hover { background: var(--ash); color: #414535; }
 .fit { width: 100%; container-type: inline-size; }
 .keys { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }   /* same width as the address lines */
 .keys .btn { padding: 0 8px; }
@@ -177,10 +213,10 @@ dl { margin: 0; } dt { font-weight: 600; } dd { margin: 0; }
 /* 8. Rulers and messages */
 /* Each line is dark with a light twin beside it, so it shows on every colour in every browser */
 #rule { position: fixed; inset: 0; z-index: 90; pointer-events: none; display: none; }
-#rule i { position: absolute; background: rgba(65, 69, 53, .75); left: 0; top: 0; }
-#rule .v { width: 1px; height: 100%; box-shadow: 1px 0 0 rgba(255, 255, 255, .45); } #rule .h { height: 1px; width: 100%; box-shadow: 0 1px 0 rgba(255, 255, 255, .45); }
+#rule i { position: absolute; background: var(--line); left: 0; top: 0; }
+#rule .v { width: 1px; height: 100%; box-shadow: 1px 0 0 var(--twin); } #rule .h { height: 1px; width: 100%; box-shadow: 0 1px 0 var(--twin); }
 #rule.snap i { opacity: .55; transition: transform 160ms ease-out; }
-#size { position: fixed; left: 0; top: 0; z-index: 91; pointer-events: none; background: #414535; color: #fff; font-size: 13px; line-height: 1; padding: 5px 7px; display: none; }
+#size { position: fixed; left: 0; top: 0; z-index: 91; pointer-events: none; background: var(--ink); color: var(--paper); font-size: 13px; line-height: 1; padding: 5px 7px; display: none; }
 @media (hover: hover) and (pointer: fine) { .ruling #rule, .measuring #size { display: block; } }
 #say { position: fixed; z-index: 40; background: #414535; color: #fff; padding: 13px 16px; font-size: 15px; line-height: 1.45; pointer-events: none; opacity: 0; max-width: min(310px, calc(100vw - 24px)); border: 2px solid #fff; }
 #say { left: 50%; bottom: 20px; transform: translateX(-50%); }
